@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>8sheets: open, edit and save .xlsx (no bundler)</title>
+  <!-- No bundler: the import map points the package name at the package folder, served by this
+       site. 8sheets starts its Workers from that folder, so it must be on the page's own origin
+       (a CDN on another domain would break opening and saving files). -->
+  <script type="importmap">
+    { "imports": { "@8sheets/core": "./node_modules/@8sheets/core/api/index.js" } }
+  </script>
+  <style>
+    html, body { margin: 0; height: 100%; font: 14px system-ui, sans-serif; }
+    body { display: flex; flex-direction: column; }
+    header { display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-bottom: 1px solid #ddd; }
+    #status { color: #555; }
+    #sheet { flex: 1; min-height: 400px; } /* the workbook needs a height */
+  </style>
+</head>
+<body>
+  <header>
+    <label>Open .xlsx <input id="open" type="file" accept=".xlsx,.xlsm,.xltx,.xls,.xlsb,.csv,.tsv,.txt"></label>
+    <button id="save" type="button" disabled>Save .xlsx</button>
+    <span id="status">Loading 8sheets…</span>
+  </header>
+  <div id="sheet"></div>
+
+  <script type="module">
+    import { mountWorkbook, VERSION } from '@8sheets/core';
+
+    const status = document.getElementById('status');
+    const openInput = document.getElementById('open');
+    const saveButton = document.getElementById('save');
+    let fileName = 'orders.xlsx';
+
+    // The full app (ribbon, formula bar, sheet tabs) in an element. File > Open, File > Save and
+    // dropping a file on the grid work too; the controls above show the same calls from your code.
+    const wb = await mountWorkbook(document.getElementById('sheet'), { chrome: 'light', fileName: 'orders' });
+
+    // Something to edit before a file is opened.
+    const sheet = wb.activeSheet;
+    sheet.range('A1').values = [['Item', 'Qty', 'Price', 'Total'], ['Pens', 4, 1.2], ['Paper', 2, 5.5]];
+    sheet.range('D2:D3').formulas = '=B2*C2';
+    sheet.range('A4').values = 'Sum';
+    sheet.range('D4').formulas = '=SUM(D2:D3)';
+    sheet.range('A1:D1').style = { bold: true };
+
+    wb.events.on('cells-changed', (e) => { status.textContent = `${e.count} cells changed`; });
+    saveButton.disabled = false;
+    status.textContent = `8sheets ${VERSION} ready. Edit the cells, open a file or save.`;
+
+    // Open a file the user picks. openFile reads it in a Web Worker and rejects if it can't be opened.
+    openInput.addEventListener('change', async () => {
+      const file = openInput.files[0];
+      if (!file) return;
+      status.textContent = `Opening ${file.name}…`;
+      try {
+        await wb.openFile(file);
+        fileName = file.name.replace(/\.[^.]+$/, '') + '.xlsx';
+        status.textContent = `Opened ${file.name}.`;
+      } catch (err) {
+        status.textContent = `Could not open ${file.name}: ${err.message}`;
+      } finally {
+        openInput.value = '';
+      }
+    });
+
+    // Save as .xlsx: saveXlsx writes through a sink (any object with an async write(bytes)),
+    // after calculation, so the saved values are current. Here the chunks become a download.
+    saveButton.addEventListener('click', async () => {
+      const parts = [];
+      await wb.saveXlsx({ write: async (bytes) => { parts.push(bytes.slice()); } });
+      const blob = new Blob(parts, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const url = URL.createObjectURL(blob);
+      Object.assign(document.createElement('a'), { href: url, download: fileName }).click();
+      URL.revokeObjectURL(url);
+      status.textContent = `Saved ${fileName} (${blob.size.toLocaleString()} bytes).`;
+    });
+
+    window.wb = wb; // for experimenting in the browser console
+  </script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "8sheets-example-vanilla",
+  "private": true,
+  "type": "module",
+  "description": "Open, edit and save an .xlsx file in the browser with 8sheets, no bundler",
+  "scripts": {
+    "start": "node serve.mjs 8080"
+  },
+  "dependencies": {
+    "@8sheets/core": "1.13.3"
+  }
+}

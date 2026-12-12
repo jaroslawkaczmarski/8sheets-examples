@@ -1,0 +1,15 @@
+# Dependencies and build output: never commit them. The 8sheets npm packages
+# may not be redistributed, so they must stay out of this repository.
+node_modules/
+dist/
+.angular/
+vendor/
+
+# Files the examples generate
+*.xlsx
+!samples/*.xlsx
+
+# Local tooling
+.DS_Store
+*.log
+.env

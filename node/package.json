@@ -1,0 +1,16 @@
+{
+  "name": "8sheets-example-node",
+  "private": true,
+  "type": "module",
+  "description": "Read an .xlsx file in Node, change cells and formulas, recalculate and write it back with 8sheets",
+  "engines": {
+    "node": ">=20.16"
+  },
+  "scripts": {
+    "make-sample": "node make-sample.mjs orders.xlsx",
+    "start": "node update.mjs orders.xlsx orders-updated.xlsx"
+  },
+  "dependencies": {
+    "@8sheets/core": "1.13.3"
+  }
+}
